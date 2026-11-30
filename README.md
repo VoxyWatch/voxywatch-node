@@ -6,6 +6,8 @@
 
 [Paquete firmado y huellas / Signed package and digests](https://github.com/VoxyWatch/voxywatch-node/releases)
 
+[Topologías de VoxyWatch / VoxyWatch deployment options](https://github.com/VoxyWatch/publish/blob/main/FEATURES.md#deployment) · [Firewall](SETUP.md#firewall)
+
 ## Español
 
 Un nodo captura y procesa tráfico en su sitio. Si se interrumpe el enlace, conserva lo admitido dentro de su límite local y lo sincroniza al reconectar. La matriz sigue siendo el portal donde consultas las llamadas. No necesitas instalar otro portal en el nodo.

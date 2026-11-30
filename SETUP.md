@@ -1,87 +1,85 @@
 # Instalación y alta / Installation and enrollment
 
-Usa los archivos y las huellas de la misma [versión firmada](https://github.com/VoxyWatch/voxywatch-node/releases). / Use the files and digests from the same signed release.
+[Español](#español) · [English](#english) · [Firewall](#firewall) · [Versiones firmadas / Signed releases](https://github.com/VoxyWatch/voxywatch-node/releases)
+
+~~~mermaid
+flowchart LR
+  S["SBC / Capture Agent"] -->|"HEP SIP"| N["Node / Nodo"]
+  N -->|"CDRs · HTTPS + mTLS"| M["Central Portal / Matriz"]
+  A["Operator / Operador"] -->|"HTTPS"| M
+~~~
 
 ## Español
 
-1. **Prepara un equipo dedicado.** El primer perfil probado en una instalación
-   limpia es Debian 13 `x86_64`, con Python 3.13, PostgreSQL 17 y TimescaleDB.
-   Necesitas systemd, `gpgv` y el driver PostgreSQL de Python para HEP. El
-   instalador no actualiza el sistema ni convierte una máquina con Portal.
-2. **Instala con firma.** Coloca el paquete y su firma en un directorio privado
-   de root. Toma los cinco valores del siguiente comando de la release:
+1. **Prepara una máquina dedicada.** Para el paquete de Nodo 5.0.0, usa Debian
+   13 `x86_64`, Python 3.13, PostgreSQL 17 con TimescaleDB, systemd, `gpgv`
+   y el driver PostgreSQL de Python para HEP. No uses un servidor con Portal.
+   Acuerda con el administrador de la matriz el sitio, las fuentes SIP, la URL
+   HTTPS y el puerto antes de conectar tráfico.
+2. **Instala con firma.** Obtén el repositorio oficial completo y abre su
+   directorio raíz: el instalador usa la clave y herramientas incluidas. Guarda
+   el paquete y su firma `.asc` en el directorio privado de root que se muestra
+   abajo; define las cinco variables con la tabla de la misma release:
 
-```sh
+~~~sh
 sudo bash tools/install-cluster-node.sh --fresh-local /root/voxywatch-node-assets \
   "$VERSION" "$ARCH" "$SOURCE_COMMIT" "$ARCHIVE_SHA256" "$SIGNATURE_SHA256"
-```
+~~~
 
-   El resultado `INSTALLED_NOT_CONFIGURED` confirma los archivos, no la captura.
-   Nodo y HEP quedan apagados. No repitas una instalación parcial.
-3. **Vincula el sitio.** Prepara PostgreSQL local dedicado. Genera la clave en
-   el Nodo; sólo el CSR sale hacia quien firma. El administrador de Matrix
-   aprueba el alta y asigna el tráfico. No compartas el token ni la clave
-   privada por correo, chat o tickets.
-4. **Verifica una llamada real autorizada.** Revisa **Configuración → Nodos**
-   y busca la llamada en Matrix. Si no aparece, comprueba por separado la
-   recepción, el procesamiento local y la confirmación remota.
-
-| Conexión | Qué abrir |
-| --- | --- |
-| SBC o sonda → Nodo | Puerto HEP y transporte acordados, sólo desde emisores permitidos. |
-| Nodo → Matrix | Puerto TCP HTTPS con TLS mutuo definido por el administrador. |
-| Herramientas → PostgreSQL | Nada en la red. Usa el socket Unix local. |
-
-Activa HEP después de revisar el filtro de red y la política del sitio.
-El certificado no asigna tráfico por sí solo. No dupliques las mismas
-llamadas en dos nodos.
-
-### Qué acordar con el administrador de Matrix
-
-- Nombre del sitio, dominio de captura y URL HTTPS de Matrix, incluidos DNS y puerto.
-- Una base local PostgreSQL 17 dedicada, con TimescaleDB y autenticación por
-  socket Unix. Con el perfil local aprobado, `sudo bash tools/init-cluster-node-db.sh --preflight`
-  comprueba los prerrequisitos sin inicializar nada. Si hay una base o un
-  perfil anterior, no los borres para pasar el preflight.
-- Un canal privado para el CSR, el certificado público y la invitación de un
-  solo uso. **Configuración → Nodos** muestra el estado y la guía; no firma ni
-  aprueba nuevos certificados. El primer alta requiere al administrador de Matrix.
-- Un emisor HEP autorizado y una llamada sintética. Confirma que la llamada llega
-  al Nodo, aparece en Matrix y que el último dato avanza antes de mover tráfico.
+   El instalador comprueba las huellas y firma. `INSTALLED_NOT_CONFIGURED`
+   significa que los archivos están instalados; Nodo y HEP siguen apagados.
+   Si la instalación se interrumpe, no la repitas sobre el estado parcial.
+3. **Vincula el sitio.** Con la base local dedicada y el perfil aprobado,
+   `sudo bash tools/init-cluster-node-db.sh --preflight` revisa los requisitos sin
+   inicializar datos. El administrador de la matriz coordina el alta, la confianza
+   TLS, la invitación de un solo uso y la asignación de tráfico. Genera la clave
+   privada en el Nodo; comparte únicamente el CSR con quien firma. La pantalla
+   **Configuración → Nodos** muestra el estado y la guía; no emite certificados.
+4. **Habilita y comprueba.** Con el alta y la asignación confirmadas, habilita
+   el perfil de captura acordado. Haz una llamada de prueba autorizada. En
+   **Configuración → Nodos**, verifica sitio, estado y último dato; luego
+   busca esa llamada en la matriz. Si no aparece, comprueba por separado
+   la recepción HEP, el procesamiento local y la entrega remota.
 
 ## English
 
-1. **Prepare a dedicated host.** The first profile tested on a clean system
-   is Debian 13 `x86_64` with Python 3.13, PostgreSQL 17 and TimescaleDB.
-   You need systemd, `gpgv` and the Python PostgreSQL driver for HEP.
-   The installer does not upgrade the OS or convert a Portal installation.
-2. **Verify and install.** Put the package and signature in a private,
-   root-owned directory. Set the five values in the command above from the
-   intended release. `INSTALLED_NOT_CONFIGURED` confirms file installation
-   only. Node and HEP remain inactive. Do not retry over a partial install.
-3. **Enroll the site.** Prepare dedicated local PostgreSQL. Generate the
-   key on the Node and send only the CSR to the signer. The Matrix
-   administrator approves enrollment and assigns traffic. Never share
-   tokens or private keys by email, chat or support ticket.
-4. **Verify an authorized test call.** Open **Settings → Nodes**, then find
-   the call in Matrix. If it is missing, check ingress, local processing
-   and remote acknowledgement separately.
+1. **Prepare a dedicated host.** For the 5.0.0 Node package, use Debian 13
+   `x86_64`, Python 3.13, PostgreSQL 17 with TimescaleDB, systemd, `gpgv` and
+   the Python PostgreSQL driver for HEP. Do not use a host with Portal already
+   installed. Agree on the site, SIP sources, HTTPS URL and port with the
+   Matrix administrator before directing traffic.
+2. **Verify and install.** Obtain the complete official repository and run the
+   command above from its root; the installer uses the bundled key and helpers.
+   Place the archive and matching `.asc` in the private root-owned directory.
+   Set all five variables from the same signed release. The installer checks
+   both digests and the signature. `INSTALLED_NOT_CONFIGURED` confirms file
+   installation; Node and HEP remain inactive. Do not retry over a partial install.
+3. **Enroll the site.** With a dedicated local database and an approved profile,
+   run `sudo bash tools/init-cluster-node-db.sh --preflight` to check prerequisites
+   without initializing data. The Matrix administrator coordinates enrollment,
+   TLS trust, the one-time invitation and traffic assignment. Generate the
+   private key on the Node; send only the CSR to the signer. **Settings → Nodes**
+   shows status and guidance; it does not issue certificates.
+4. **Enable and verify.** After enrollment and assignment are confirmed, enable
+   the agreed capture profile. Make an authorized test call, then check site,
+   status and last-data time in **Settings → Nodes** and find the call in Matrix.
+   If it is missing, check HEP ingress, local processing and remote delivery separately.
 
-Open only the agreed HEP port and transport from approved senders, and
-the configured TCP HTTPS port with mutual TLS from Node to Matrix.
-PostgreSQL stays on a local Unix socket. Do not enable HEP before
-reviewing the site policy and network filter, or mirror the same calls
-into two nodes.
+## Firewall
 
-### What to agree with your Matrix administrator
+| Origen → destino / From → to | Protocolo y puerto / Protocol and port |
+| --- | --- |
+| SBC / Capture Agent → Nodo / Node | Puerto y transporte del receptor HEP; sólo emisores autorizados. / Configured HEP port and transport; approved senders only. |
+| Nodo / Node → Matriz / Matrix | HTTPS con TLS mutuo, puerto TCP de la URL (443 si se omite). / HTTPS with mutual TLS, TCP port from the URL (443 if omitted). |
+| Operador / Operator → Portal | HTTPS de administración; limita a la red de gestión. / Management HTTPS; restrict to the management network. |
+| Nodo / Node → base local / local database | Socket Unix; no abras un puerto de red. / Unix socket; no network port. |
 
-- Site name, capture domain and Matrix HTTPS URL, including DNS and port.
-- A dedicated local PostgreSQL 17 database, with TimescaleDB and Unix-socket
-  authentication. With the local profile approved, `sudo bash tools/init-cluster-node-db.sh --preflight`
-  checks prerequisites without initializing anything. Do not delete existing data
-  or profiles to pass the preflight.
-- A private channel for the CSR, public certificate and one-time invitation.
-  **Settings → Nodes** shows status and guidance; it does not sign or approve
-  certificates. Initial enrollment requires the Matrix administrator.
-- An approved HEP sender and a synthetic test call. Check that the call reaches
-  Node, appears in Matrix and advances the last-data timestamp before moving traffic.
+El Nodo envía CDR derivados de SIP, no grabaciones. No dupliques el tráfico
+entre nodos. Tras un corte, revisa la antigüedad de la cola y del último dato
+recibido antes de aumentar el tráfico. No compartas claves ni invitaciones
+por correo, chat o tickets.
+
+Node sends SIP-derived CDRs, not recordings. Do not mirror the same traffic
+into multiple nodes. After an outage, check queue age and the latest received
+data before increasing traffic. Do not share keys or invitations by email,
+chat or support ticket.
